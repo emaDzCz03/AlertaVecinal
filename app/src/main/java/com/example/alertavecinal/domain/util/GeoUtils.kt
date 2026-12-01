@@ -1,4 +1,4 @@
-package com.example.alertavecinal.domain.model.util
+package com.example.alertavecinal.domain.util
 
 import kotlin.math.*
 

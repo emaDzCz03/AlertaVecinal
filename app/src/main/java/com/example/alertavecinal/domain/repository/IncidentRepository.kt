@@ -1,4 +1,4 @@
-package com.example.alertavecinal.domain.model.repository
+package com.example.alertavecinal.domain.repository
 
 import com.example.alertavecinal.domain.model.IncidentReport
 import kotlinx.coroutines.flow.Flow
