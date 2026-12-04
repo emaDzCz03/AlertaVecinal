@@ -27,23 +27,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.alertavecinal.domain.model.Category
-import com.example.alertavecinal.presentation.common.label
+import java.io.File
 
 private val LOCATION_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
     Manifest.permission.ACCESS_COARSE_LOCATION
 )
 
-private fun hasLocationPermission(context: Context): Boolean =
-    LOCATION_PERMISSIONS.any {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-    }
+private fun hasPermission(context: Context, permission: String): Boolean =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+// Crea un archivo temporal en caché y devuelve su URI segura para la cámara
+private fun newCameraPhotoUri(context: Context): String {
+    val folder = File(context.cacheDir, "photos").apply { mkdirs() }
+    val file = File(folder, "report_${System.currentTimeMillis()}.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file).toString()
+}
 
 @Composable
 fun ReportScreen(
@@ -53,22 +63,41 @@ fun ReportScreen(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
-    // Selector de la galería del sistema: no necesita permiso de almacenamiento
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    // URI donde la cámara guardará la foto antes de confirmarla
+    var pendingCameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Galería del sistema: no necesita permiso de almacenamiento
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { viewModel.onEvent(ReportUiEvent.PhotoPicked(it.toString())) }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
+    // Cámara: guarda la foto en el archivo que creamos; si el usuario cancela, no hay foto
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingCameraUri
+        if (saved && uri != null) viewModel.onEvent(ReportUiEvent.PhotoPicked(uri))
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val uri = newCameraPhotoUri(context)
+            pendingCameraUri = uri
+            cameraLauncher.launch(android.net.Uri.parse(uri))
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         if (results.values.any { it }) viewModel.onEvent(ReportUiEvent.RequestLocation)
     }
 
     LaunchedEffect(Unit) {
-        if (hasLocationPermission(context)) {
+        if (LOCATION_PERMISSIONS.any { hasPermission(context, it) }) {
             viewModel.onEvent(ReportUiEvent.RequestLocation)
         } else {
-            permissionLauncher.launch(LOCATION_PERMISSIONS)
+            locationPermissionLauncher.launch(LOCATION_PERMISSIONS)
         }
     }
 
@@ -108,22 +137,39 @@ fun ReportScreen(
                 FilterChip(
                     selected = state.category == category,
                     onClick = { viewModel.onEvent(ReportUiEvent.CategorySelected(category)) },
-                    label = { Text(category.label()) }
+                    label = { Text(category.name) }
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
 
-        OutlinedButton(
-            onClick = {
-                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (state.photoUri == null) "Elegir foto de la galería" else "Cambiar foto")
+        Text("Foto", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    if (hasPermission(context, Manifest.permission.CAMERA)) {
+                        val uri = newCameraPhotoUri(context)
+                        pendingCameraUri = uri
+                        cameraLauncher.launch(android.net.Uri.parse(uri))
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Tomar foto")
+            }
+            OutlinedButton(
+                onClick = {
+                    galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Galería")
+            }
         }
         if (state.photoUri != null) {
-            Text("Foto seleccionada", modifier = Modifier.padding(top = 4.dp))
+            Text("Foto lista para enviar", modifier = Modifier.padding(top = 4.dp))
         }
         Spacer(Modifier.height(12.dp))
 
