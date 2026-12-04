@@ -8,9 +8,13 @@
     <!-- Saber si hay conexión antes de enviar reportes -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Ubicación para centrar el mapa y mostrar reportes cercanos -->
+    <!-- Ubicación para centrar el mapa y ubicar el reporte -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Cámara para tomar la foto del reporte (opcional: la app también funciona con galería) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:name=".AlertaVecinalApp"
@@ -36,6 +40,17 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Comparte la foto tomada con la cámara de forma segura con la app -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
