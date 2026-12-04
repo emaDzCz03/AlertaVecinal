@@ -6,11 +6,13 @@ import com.example.alertavecinal.data.location.AndroidLocationRepository
 import com.example.alertavecinal.data.media.AndroidMediaRepository
 import com.example.alertavecinal.data.media.HttpPhotoLoader
 import com.example.alertavecinal.data.outbox.RoomReportOutbox
+import com.example.alertavecinal.data.realtime.SupabaseIncidentUpdates
 import com.example.alertavecinal.data.repository.SupabaseAuthRepository
 import com.example.alertavecinal.data.repository.SupabaseIncidentRepository
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.repository.ConnectivityChecker
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.repository.IncidentUpdates
 import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.MediaRepository
 import com.example.alertavecinal.domain.repository.PhotoLoader
@@ -49,4 +51,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindPhotoLoader(impl: HttpPhotoLoader): PhotoLoader
+
+    @Binds
+    abstract fun bindIncidentUpdates(impl: SupabaseIncidentUpdates): IncidentUpdates
 }

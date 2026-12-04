@@ -3,12 +3,14 @@ package com.example.alertavecinal.di
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.repository.ConnectivityChecker
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.repository.IncidentUpdates
 import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.PreferencesRepository
 import com.example.alertavecinal.domain.repository.ReportOutbox
 import com.example.alertavecinal.domain.usecase.CreateReportUseCase
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.ObserveIncidentChangesUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.SignInUseCase
 import com.example.alertavecinal.domain.usecase.SignUpUseCase
@@ -69,4 +71,8 @@ object UseCaseModule {
         outbox: ReportOutbox,
         connectivity: ConnectivityChecker
     ): SyncPendingReportsUseCase = SyncPendingReportsUseCase(createReport, outbox, connectivity)
+
+    @Provides
+    fun provideObserveIncidentChangesUseCase(updates: IncidentUpdates): ObserveIncidentChangesUseCase =
+        ObserveIncidentChangesUseCase(updates)
 }
