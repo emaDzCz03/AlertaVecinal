@@ -9,16 +9,22 @@ import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+// Cada cuánto se vuelven a consultar los reportes (votos y cambios de estado)
+private const val REFRESH_INTERVAL_MS = 30_000L
 
 data class MapUiState(
     val incidents: List<IncidentReport> = emptyList(),
@@ -39,8 +45,16 @@ class MapViewModel @Inject constructor(
     private val locating = MutableStateFlow(false)
     private val locationError = MutableStateFlow<String?>(null)
 
-    // Reportes cercanos a la ubicación real, filtrados por los ajustes del usuario
-    private val nearby = combine(observePreferences(), userLocation) { prefs, location ->
+    // Emite un pulso inmediato y luego uno cada 30 segundos
+    private val refreshTicks: Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(REFRESH_INTERVAL_MS)
+        }
+    }
+
+    // Reportes cercanos a la ubicación real, filtrados por ajustes; se actualizan con cada pulso
+    private val nearby = combine(observePreferences(), userLocation, refreshTicks) { prefs, location, _ ->
         prefs to location
     }.flatMapLatest { (prefs, location) ->
         if (location == null) {
@@ -66,7 +80,6 @@ class MapViewModel @Inject constructor(
         base.copy(isLocating = isLocating, message = error ?: base.message)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapUiState())
 
-    // Llamado desde la pantalla cuando el usuario responde al diálogo de permisos
     fun onPermissionResult(granted: Boolean) {
         if (granted) {
             refreshLocation()
