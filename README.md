@@ -158,6 +158,19 @@ Según la especificación, la demostración debe mostrar:
 - [ ] Crear un reporte sin conexión, quitar el modo avión y verlo enviarse.
 - [ ] Ejecutar `./gradlew test` y mostrar que las pruebas pasan.
 
+## Diseño de interfaz
+
+La interfaz sigue un estilo sobrio e institucional, pensado para que el ciudadano entienda rápido qué hacer en cada pantalla.
+
+- **Color principal:** azul institucional `#1F4E79`, usado en botones, títulos y elementos activos. Los tonos de superficie son azul grisáceos, sin el color lavanda por defecto de Material 3.
+- **Tema claro y oscuro:** ambos usan la misma paleta de marca. El tema oscuro se activa desde Ajustes.
+- **Logo:** un pin de mapa en azul con un círculo blanco central. Aparece en el icono de la app, en la pantalla de acceso y en la cabecera de cada pestaña.
+- **Estados del reporte:** rojo para Pendiente, naranja para En revisión y verde para Resuelto. El mismo código de color se usa en el mapa, en las tarjetas de Seguimiento y en el detalle.
+- **Navegación:** cuatro pestañas en la parte inferior (Mapa, Reportar, Seguimiento y Ajustes) con una cabecera que muestra el logo y la sección actual.
+- **Textos en español:** las categorías se muestran como "Bache", "Alumbrado", "Fuga de agua", etc., nunca con sus nombres técnicos.
+
+Las decisiones de diseño se tomaron para una app de uso comunitario: poco color, jerarquía clara y acciones principales siempre visibles.
+
 ## Uso de inteligencia artificial
 
 Este proyecto fue desarrollado con apoyo de **Claude**, un asistente de inteligencia artificial de Anthropic.
@@ -174,3 +187,4 @@ El estudiante revisó, probó en dispositivo y ajustó cada parte del código. L
 ## Autor
 
 Emmanuel — Desarrollo de Aplicaciones Móviles.
+Abner — Desarrollo de Aplicaciones Móviles.
