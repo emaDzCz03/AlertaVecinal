@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,7 +71,6 @@ fun MapScreen(
         }
     }
 
-    // Al abrir la pestaña pedimos la ubicación (o el permiso si aún no se ha dado)
     LaunchedEffect(Unit) { requestLocation() }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -77,15 +78,28 @@ fun MapScreen(
             "Radio: ${"%.1f".format(state.radiusKm)} km · ${state.incidents.size} reportes",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
+
+        // Leyenda de colores: estado
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("● Pendiente", color = androidx.compose.ui.graphics.Color(0xFFE53935))
+            Text("● En revisión", color = androidx.compose.ui.graphics.Color(0xFFFB8C00))
+            Text("● Resuelto", color = androidx.compose.ui.graphics.Color(0xFF43A047))
+        }
+
         Button(
             onClick = { requestLocation() },
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(if (state.isLocating) "Buscando tu ubicación..." else "Mi ubicación")
         }
+
         state.message?.let { message ->
-            Text(message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Text(message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
+
         OsmMap(
             incidents = state.incidents,
             userLocation = state.userLocation,
@@ -160,7 +174,8 @@ fun OsmMap(
                         position = GeoPoint(incident.latitude, incident.longitude)
                         title = incident.title
                         snippet = "${incident.category} · ${incident.status} · ${incident.votes} votos"
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        icon = IncidentMarkerIcons.get(context, incident.status, incident.category)
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                     }
                 )
             }
