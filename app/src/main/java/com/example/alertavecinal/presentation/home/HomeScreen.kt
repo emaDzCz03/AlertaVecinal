@@ -5,14 +5,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +50,8 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    // Guardamos el id, no el objeto: así el detalle se actualiza con los votos nuevos
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -63,6 +67,18 @@ fun HomeScreen(
         }
     }
 
+    val selected = state.incidents.find { it.id == selectedId }
+
+    if (selected != null) {
+        DetailScreen(
+            incident = selected,
+            onBack = { selectedId = null },
+            onVote = { viewModel.onEvent(HomeUiEvent.Vote(selected.id)) },
+            modifier = modifier
+        )
+        return
+    }
+
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Text("Seguimiento de reportes", style = MaterialTheme.typography.titleLarge)
         Text(
@@ -73,16 +89,17 @@ fun HomeScreen(
         state.message?.let { message ->
             Text(message, modifier = Modifier.padding(vertical = 4.dp))
         }
-        Spacer(Modifier.width(0.dp))
 
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
             items(state.incidents, key = { it.id }) { incident ->
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selectedId = incident.id }
+                        .padding(vertical = 10.dp)
+                ) {
                     Text(incident.title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        incident.category.name,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Text(incident.category.name, style = MaterialTheme.typography.bodySmall)
                     Text(
                         statusLabel(incident.status),
                         color = statusColor(incident.status),
