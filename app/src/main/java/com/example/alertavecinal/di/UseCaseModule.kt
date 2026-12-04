@@ -2,10 +2,13 @@ package com.example.alertavecinal.di
 
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.repository.PreferencesRepository
 import com.example.alertavecinal.domain.usecase.CreateReportUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.SignInUseCase
 import com.example.alertavecinal.domain.usecase.SignUpUseCase
+import com.example.alertavecinal.domain.usecase.UpdatePreferencesUseCase
 import com.example.alertavecinal.domain.usecase.VoteReportUseCase
 import dagger.Module
 import dagger.Provides
@@ -34,4 +37,12 @@ object UseCaseModule {
     @Provides
     fun provideVoteReportUseCase(repository: IncidentRepository): VoteReportUseCase =
         VoteReportUseCase(repository)
+
+    @Provides
+    fun provideObserveUserPreferencesUseCase(repository: PreferencesRepository): ObserveUserPreferencesUseCase =
+        ObserveUserPreferencesUseCase(repository)
+
+    @Provides
+    fun provideUpdatePreferencesUseCase(repository: PreferencesRepository): UpdatePreferencesUseCase =
+        UpdatePreferencesUseCase(repository)
 }

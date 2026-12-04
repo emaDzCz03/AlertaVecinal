@@ -1,9 +1,11 @@
 package com.example.alertavecinal.di
 
+import com.example.alertavecinal.data.local.prefs.PreferencesRepositoryImpl
 import com.example.alertavecinal.data.repository.SupabaseAuthRepository
 import com.example.alertavecinal.data.repository.SupabaseIncidentRepository
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.repository.PreferencesRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -19,4 +21,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindAuthRepository(impl: SupabaseAuthRepository): AuthRepository
+
+    @Binds
+    abstract fun bindPreferencesRepository(impl: PreferencesRepositoryImpl): PreferencesRepository
 }

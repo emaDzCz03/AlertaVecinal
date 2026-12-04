@@ -1,12 +1,15 @@
 package com.example.alertavecinal.data.repository
 
+import com.example.alertavecinal.data.local.dao.IncidentDao
 import com.example.alertavecinal.data.mapper.toDomain
+import com.example.alertavecinal.data.mapper.toEntity
 import com.example.alertavecinal.data.mapper.toInsertDto
 import com.example.alertavecinal.data.remote.dto.IncidentReportDto
 import com.example.alertavecinal.data.remote.dto.NearbyParamsDto
 import com.example.alertavecinal.data.remote.dto.VoteDto
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.util.GeoUtils
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -23,22 +26,34 @@ private const val PHOTO_BUCKET = "incident-photos"
 
 @Singleton
 class SupabaseIncidentRepository @Inject constructor(
-    private val supabase: SupabaseClient
+    private val supabase: SupabaseClient,
+    private val dao: IncidentDao
 ) : IncidentRepository {
 
-    // Reportes cercanos mediante la función SQL nearby_incidents (consulta única por ahora)
+    // Primero emite la caché local (funciona sin conexión), luego actualiza desde la nube.
     override fun observeNearby(
         latitude: Double,
         longitude: Double,
         radiusKm: Double
     ): Flow<List<IncidentReport>> = flow {
-        val rows = supabase.postgrest
-            .rpc("nearby_incidents", NearbyParamsDto(latitude, longitude, radiusKm))
-            .decodeList<IncidentReportDto>()
-        emit(rows.map { it.toDomain() })
+        val cached = dao.getAll()
+            .map { it.toDomain() }
+            .filter { GeoUtils.distanceKm(latitude, longitude, it.latitude, it.longitude) <= radiusKm }
+        if (cached.isNotEmpty()) emit(cached)
+
+        try {
+            val fresh = supabase.postgrest
+                .rpc("nearby_incidents", NearbyParamsDto(latitude, longitude, radiusKm))
+                .decodeList<IncidentReportDto>()
+                .map { it.toDomain() }
+            dao.upsertAll(fresh.map { it.toEntity() })
+            emit(fresh)
+        } catch (e: Exception) {
+            // Sin conexión: nos quedamos con la caché. Si tampoco hay caché, el error llega a la UI.
+            if (cached.isEmpty()) throw e
+        }
     }
 
-    // Crea el reporte. El id lo generamos aquí, así no dependemos de la respuesta del servidor.
     override suspend fun create(report: IncidentReport, photoBytes: ByteArray?): Result<String> =
         runCatching {
             val userId = supabase.auth.currentUserOrNull()?.id
@@ -53,7 +68,6 @@ class SupabaseIncidentRepository @Inject constructor(
             reportId
         }
 
-    // Registra el voto. La base impide votos duplicados y votos sobre reportes propios.
     override suspend fun vote(reportId: String, userId: String): Result<Unit> =
         runCatching {
             supabase.postgrest
@@ -71,7 +85,6 @@ class SupabaseIncidentRepository @Inject constructor(
         else -> raw
     }
 
-    // Ruta {userId}/{uuid}.jpg: la política de Storage solo deja subir a la carpeta propia
     private suspend fun uploadPhoto(userId: String, bytes: ByteArray): String {
         val path = "$userId/${UUID.randomUUID()}.jpg"
         val bucket = supabase.storage.from(PHOTO_BUCKET)
