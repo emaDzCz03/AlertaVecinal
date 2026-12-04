@@ -29,11 +29,20 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
+        buildConfigField(
+            "String",
+            "SUPABASE_URL",
+            "\"${localProps.getProperty("SUPABASE_URL", "")}\""
+        )
         buildConfigField(
             "String",
             "SUPABASE_PUBLISHABLE_KEY",
             "\"${localProps.getProperty("SUPABASE_PUBLISHABLE_KEY", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "MAPTILER_KEY",
+            "\"${localProps.getProperty("MAPTILER_KEY", "")}\""
         )
     }
 
@@ -82,6 +91,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
+    implementation(libs.osmdroid.android)
 
     testImplementation(libs.junit)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
