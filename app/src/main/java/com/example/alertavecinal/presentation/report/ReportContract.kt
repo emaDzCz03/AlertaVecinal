@@ -11,6 +11,7 @@ data class ReportUiState(
     val location: GeoLocation? = null,
     val isLocating: Boolean = false,
     val isSubmitting: Boolean = false,
+    val pendingCount: Int = 0,
     val message: String? = null
 )
 
@@ -21,4 +22,5 @@ sealed interface ReportUiEvent {
     data class PhotoPicked(val uri: String) : ReportUiEvent
     data object RequestLocation : ReportUiEvent
     data object Submit : ReportUiEvent
+    data object SyncNow : ReportUiEvent
 }

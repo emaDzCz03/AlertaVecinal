@@ -3,9 +3,11 @@ package com.example.alertavecinal.presentation.report
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.alertavecinal.domain.model.IncidentReport
+import com.example.alertavecinal.domain.model.SubmitOutcome
 import com.example.alertavecinal.domain.repository.MediaRepository
-import com.example.alertavecinal.domain.usecase.CreateReportUseCase
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
+import com.example.alertavecinal.domain.usecase.SubmitReportUseCase
+import com.example.alertavecinal.domain.usecase.SyncPendingReportsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,13 +18,19 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ReportViewModel @Inject constructor(
-    private val createReport: CreateReportUseCase,
+    private val submitReport: SubmitReportUseCase,
+    private val syncPendingReports: SyncPendingReportsUseCase,
     private val getCurrentLocation: GetCurrentLocationUseCase,
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReportUiState())
     val state: StateFlow<ReportUiState> = _state.asStateFlow()
+
+    init {
+        // Al abrir la pantalla intentamos enviar lo que quedó pendiente
+        syncNow()
+    }
 
     fun onEvent(event: ReportUiEvent) {
         when (event) {
@@ -36,6 +44,7 @@ class ReportViewModel @Inject constructor(
                 _state.update { it.copy(photoUri = event.uri) }
             ReportUiEvent.RequestLocation -> refreshLocation()
             ReportUiEvent.Submit -> submit()
+            ReportUiEvent.SyncNow -> syncNow()
         }
     }
 
@@ -59,7 +68,6 @@ class ReportViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true, message = null) }
 
-            // Comprimimos la foto antes de subirla; si falla, no se crea el reporte
             val photoBytes = current.photoUri?.let { uri ->
                 mediaRepository.compressedJpeg(uri).getOrElse { error ->
                     _state.update {
@@ -78,16 +86,37 @@ class ReportViewModel @Inject constructor(
                 authorId = "" // El repositorio usa el usuario de la sesión (lo exige RLS)
             )
 
-            createReport(report, photoBytes)
-                .onSuccess {
-                    // Limpiamos el formulario pero conservamos la ubicación
-                    _state.value = ReportUiState(location = location, message = "Reporte creado correctamente")
+            submitReport(report, photoBytes)
+                .onSuccess { outcome ->
+                    val text = when (outcome) {
+                        is SubmitOutcome.Sent -> "Reporte creado correctamente"
+                        SubmitOutcome.Queued ->
+                            "Sin conexión: el reporte se guardó y se enviará al recuperar internet"
+                    }
+                    _state.value = ReportUiState(
+                        location = location,
+                        pendingCount = syncPendingReports.pendingCount(),
+                        message = text
+                    )
                 }
                 .onFailure { error ->
                     _state.update {
                         it.copy(isSubmitting = false, message = error.message ?: "No se pudo crear el reporte")
                     }
                 }
+        }
+    }
+
+    private fun syncNow() {
+        viewModelScope.launch {
+            val sent = syncPendingReports()
+            val remaining = syncPendingReports.pendingCount()
+            _state.update {
+                it.copy(
+                    pendingCount = remaining,
+                    message = if (sent > 0) "Se enviaron $sent reportes pendientes" else it.message
+                )
+            }
         }
     }
 }

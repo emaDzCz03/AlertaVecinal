@@ -150,6 +150,17 @@ fun ReportScreen(
             Text(if (state.isSubmitting) "Enviando..." else "Enviar reporte")
         }
 
+        if (state.pendingCount > 0) {
+            Spacer(Modifier.height(12.dp))
+            Text("Reportes pendientes por enviar: ${state.pendingCount}")
+            OutlinedButton(
+                onClick = { viewModel.onEvent(ReportUiEvent.SyncNow) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Enviar pendientes ahora")
+            }
+        }
+
         state.message?.let { message ->
             Spacer(Modifier.height(12.dp))
             Text(message)
