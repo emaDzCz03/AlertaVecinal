@@ -4,6 +4,7 @@ import com.example.alertavecinal.data.connectivity.AndroidConnectivityChecker
 import com.example.alertavecinal.data.local.prefs.PreferencesRepositoryImpl
 import com.example.alertavecinal.data.location.AndroidLocationRepository
 import com.example.alertavecinal.data.media.AndroidMediaRepository
+import com.example.alertavecinal.data.media.HttpPhotoLoader
 import com.example.alertavecinal.data.outbox.RoomReportOutbox
 import com.example.alertavecinal.data.repository.SupabaseAuthRepository
 import com.example.alertavecinal.data.repository.SupabaseIncidentRepository
@@ -12,6 +13,7 @@ import com.example.alertavecinal.domain.repository.ConnectivityChecker
 import com.example.alertavecinal.domain.repository.IncidentRepository
 import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.MediaRepository
+import com.example.alertavecinal.domain.repository.PhotoLoader
 import com.example.alertavecinal.domain.repository.PreferencesRepository
 import com.example.alertavecinal.domain.repository.ReportOutbox
 import dagger.Binds
@@ -44,4 +46,7 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindConnectivityChecker(impl: AndroidConnectivityChecker): ConnectivityChecker
+
+    @Binds
+    abstract fun bindPhotoLoader(impl: HttpPhotoLoader): PhotoLoader
 }
