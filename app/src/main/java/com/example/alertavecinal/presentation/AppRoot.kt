@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -48,7 +47,7 @@ fun AppRoot(
 private enum class MainTab(val label: String, val icon: String) {
     MAPA("Mapa", "M"),
     REPORTAR("Reportar", "R"),
-    PRUEBA("Prueba", "P"),
+    SEGUIMIENTO("Seguimiento", "S"),
     AJUSTES("Ajustes", "A")
 }
 
@@ -74,7 +73,7 @@ private fun MainTabs(onSignOut: () -> Unit) {
         when (selected) {
             MainTab.MAPA -> MapScreen(modifier = modifier)
             MainTab.REPORTAR -> ReportScreen(modifier = modifier)
-            MainTab.PRUEBA -> HomeScreen(onSignOut = onSignOut, modifier = modifier)
+            MainTab.SEGUIMIENTO -> HomeScreen(modifier = modifier)
             MainTab.AJUSTES -> SettingsScreen(onSignOut = onSignOut, modifier = modifier)
         }
     }

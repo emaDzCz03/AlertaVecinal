@@ -2,85 +2,102 @@ package com.example.alertavecinal.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.alertavecinal.domain.model.Category
+import com.example.alertavecinal.domain.model.GeoLocation
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.repository.AuthRepository
-import com.example.alertavecinal.domain.usecase.CreateReportUseCase
+import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.VoteReportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Coordenadas de prueba. Cámbialas por tu zona antes de probar.
-private const val TEST_LATITUDE = 17.0
-private const val TEST_LONGITUDE = -96.7
-private const val TEST_RADIUS_KM = 5.0
+// Cada cuánto se actualiza la lista (votos y estados)
+private const val REFRESH_INTERVAL_MS = 30_000L
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val createReport: CreateReportUseCase,
+    observePreferences: ObserveUserPreferencesUseCase,
     private val getNearby: GetNearbyIncidentsUseCase,
+    private val getCurrentLocation: GetCurrentLocationUseCase,
     private val voteReport: VoteReportUseCase,
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(HomeUiState())
-    val state: StateFlow<HomeUiState> = _state.asStateFlow()
+    private val userLocation = MutableStateFlow<GeoLocation?>(null)
+    private val locating = MutableStateFlow(false)
+    private val feedback = MutableStateFlow<String?>(null)
+    private val manualRefresh = MutableStateFlow(0)
 
-    fun onEvent(event: HomeUiEvent) {
-        viewModelScope.launch {
-            when (event) {
-                HomeUiEvent.CreateTestReport -> createTestReport()
-                HomeUiEvent.LoadNearby -> loadNearby()
-                is HomeUiEvent.Vote -> vote(event.reportId)
+    // Pulso inmediato y luego cada 30 segundos
+    private val timerTicks = flow {
+        while (true) {
+            emit(Unit)
+            delay(REFRESH_INTERVAL_MS)
+        }
+    }
+
+    private val incidents = combine(
+        observePreferences(), userLocation, timerTicks, manualRefresh
+    ) { prefs, location, _, _ -> prefs to location }
+        .flatMapLatest { (prefs, location) ->
+            if (location == null) {
+                flowOf(emptyList<IncidentReport>())
+            } else {
+                getNearby(location.latitude, location.longitude, prefs.radiusKm, prefs.visibleCategories)
+                    .catch { error ->
+                        feedback.value = "Error al cargar: ${error.message}"
+                        emit(emptyList())
+                    }
             }
         }
+
+    val state: StateFlow<HomeUiState> = combine(incidents, locating, feedback) { list, isLocating, message ->
+        HomeUiState(incidents = list, isLocating = isLocating, message = message)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    fun onEvent(event: HomeUiEvent) {
+        when (event) {
+            HomeUiEvent.RequestLocation -> refreshLocation()
+            is HomeUiEvent.Vote -> vote(event.reportId)
+        }
     }
 
-    private suspend fun createTestReport() {
-        _state.update { it.copy(isLoading = true, message = null) }
-        // El autor real lo asigna el repositorio con la sesión activa (lo exige RLS)
-        val report = IncidentReport(
-            title = "Prueba de conexión",
-            description = "Reporte creado desde la pantalla de prueba de la app",
-            category = Category.OTRO,
-            latitude = TEST_LATITUDE,
-            longitude = TEST_LONGITUDE,
-            authorId = ""
-        )
-        createReport(report, null)
-            .onSuccess { id -> _state.update { it.copy(message = "Reporte creado: $id") } }
-            .onFailure { error -> _state.update { it.copy(message = "Error al crear: ${error.message}") } }
-        loadNearby()
+    private fun refreshLocation() {
+        viewModelScope.launch {
+            locating.value = true
+            getCurrentLocation()
+                .onSuccess { userLocation.value = it; feedback.value = null }
+                .onFailure { feedback.value = it.message }
+            locating.value = false
+        }
     }
 
-    private suspend fun loadNearby() {
-        _state.update { it.copy(isLoading = true) }
-        try {
-            getNearby(TEST_LATITUDE, TEST_LONGITUDE, TEST_RADIUS_KM, Category.entries.toSet())
-                .collect { list ->
-                    _state.update { it.copy(incidents = list, isLoading = false) }
+    private fun vote(reportId: String) {
+        viewModelScope.launch {
+            val userId = authRepository.currentUserId()
+            if (userId == null) {
+                feedback.value = "Inicia sesión para votar"
+                return@launch
+            }
+            voteReport(reportId, userId)
+                .onSuccess {
+                    feedback.value = "Voto registrado"
+                    manualRefresh.update { it + 1 }
                 }
-            _state.update { it.copy(isLoading = false) }
-        } catch (e: Exception) {
-            _state.update { it.copy(isLoading = false, message = "Error al cargar: ${e.message}") }
+                .onFailure { feedback.value = it.message ?: "No se pudo votar" }
         }
-    }
-
-    private suspend fun vote(reportId: String) {
-        val userId = authRepository.currentUserId()
-        if (userId == null) {
-            _state.update { it.copy(message = "Inicia sesión para votar") }
-            return
-        }
-        voteReport(reportId, userId)
-            .onSuccess { _state.update { it.copy(message = "Voto registrado") } }
-            .onFailure { error -> _state.update { it.copy(message = error.message) } }
-        loadNearby()
     }
 }
