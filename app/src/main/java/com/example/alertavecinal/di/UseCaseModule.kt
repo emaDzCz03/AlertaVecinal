@@ -1,0 +1,37 @@
+package com.example.alertavecinal.di
+
+import com.example.alertavecinal.domain.repository.AuthRepository
+import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.usecase.CreateReportUseCase
+import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.SignInUseCase
+import com.example.alertavecinal.domain.usecase.SignUpUseCase
+import com.example.alertavecinal.domain.usecase.VoteReportUseCase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+// Los casos de uso son Kotlin puro (sin anotaciones de Hilt), así que se construyen aquí.
+@Module
+@InstallIn(SingletonComponent::class)
+object UseCaseModule {
+
+    @Provides
+    fun provideSignInUseCase(repository: AuthRepository): SignInUseCase = SignInUseCase(repository)
+
+    @Provides
+    fun provideSignUpUseCase(repository: AuthRepository): SignUpUseCase = SignUpUseCase(repository)
+
+    @Provides
+    fun provideCreateReportUseCase(repository: IncidentRepository): CreateReportUseCase =
+        CreateReportUseCase(repository)
+
+    @Provides
+    fun provideGetNearbyIncidentsUseCase(repository: IncidentRepository): GetNearbyIncidentsUseCase =
+        GetNearbyIncidentsUseCase(repository)
+
+    @Provides
+    fun provideVoteReportUseCase(repository: IncidentRepository): VoteReportUseCase =
+        VoteReportUseCase(repository)
+}
