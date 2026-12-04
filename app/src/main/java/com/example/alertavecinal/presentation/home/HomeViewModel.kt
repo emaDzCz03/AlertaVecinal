@@ -7,11 +7,13 @@ import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.ObserveIncidentChangesUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.VoteReportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,11 +22,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Cada cuánto se actualiza la lista (votos y estados)
+// Refresco de respaldo por si Realtime no está disponible
 private const val REFRESH_INTERVAL_MS = 30_000L
 
 @HiltViewModel
@@ -33,7 +36,8 @@ class HomeViewModel @Inject constructor(
     private val getNearby: GetNearbyIncidentsUseCase,
     private val getCurrentLocation: GetCurrentLocationUseCase,
     private val voteReport: VoteReportUseCase,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    observeChanges: ObserveIncidentChangesUseCase
 ) : ViewModel() {
 
     private val userLocation = MutableStateFlow<GeoLocation?>(null)
@@ -41,16 +45,16 @@ class HomeViewModel @Inject constructor(
     private val feedback = MutableStateFlow<String?>(null)
     private val manualRefresh = MutableStateFlow(0)
 
-    // Pulso inmediato y luego cada 30 segundos
-    private val timerTicks = flow {
+    private val timerTicks: Flow<Unit> = flow {
         while (true) {
             emit(Unit)
             delay(REFRESH_INTERVAL_MS)
         }
     }
+    private val refreshTicks: Flow<Unit> = merge(timerTicks, observeChanges())
 
     private val incidents = combine(
-        observePreferences(), userLocation, timerTicks, manualRefresh
+        observePreferences(), userLocation, refreshTicks, manualRefresh
     ) { prefs, location, _, _ -> prefs to location }
         .flatMapLatest { (prefs, location) ->
             if (location == null) {

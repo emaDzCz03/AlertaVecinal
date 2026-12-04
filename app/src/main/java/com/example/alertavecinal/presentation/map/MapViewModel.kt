@@ -6,6 +6,7 @@ import com.example.alertavecinal.domain.model.GeoLocation
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.ObserveIncidentChangesUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -20,10 +21,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-// Cada cuánto se vuelven a consultar los reportes (votos y cambios de estado)
+// Refresco de respaldo por si Realtime no está disponible
 private const val REFRESH_INTERVAL_MS = 30_000L
 
 data class MapUiState(
@@ -38,22 +40,23 @@ data class MapUiState(
 class MapViewModel @Inject constructor(
     observePreferences: ObserveUserPreferencesUseCase,
     private val getNearby: GetNearbyIncidentsUseCase,
-    private val getCurrentLocation: GetCurrentLocationUseCase
+    private val getCurrentLocation: GetCurrentLocationUseCase,
+    observeChanges: ObserveIncidentChangesUseCase
 ) : ViewModel() {
 
     private val userLocation = MutableStateFlow<GeoLocation?>(null)
     private val locating = MutableStateFlow(false)
     private val locationError = MutableStateFlow<String?>(null)
 
-    // Emite un pulso inmediato y luego uno cada 30 segundos
-    private val refreshTicks: Flow<Unit> = flow {
+    // Se vuelve a consultar con cada cambio en tiempo real y, como respaldo, cada 30 segundos
+    private val timerTicks: Flow<Unit> = flow {
         while (true) {
             emit(Unit)
             delay(REFRESH_INTERVAL_MS)
         }
     }
+    private val refreshTicks: Flow<Unit> = merge(timerTicks, observeChanges())
 
-    // Reportes cercanos a la ubicación real, filtrados por ajustes; se actualizan con cada pulso
     private val nearby = combine(observePreferences(), userLocation, refreshTicks) { prefs, location, _ ->
         prefs to location
     }.flatMapLatest { (prefs, location) ->
