@@ -2,8 +2,10 @@ package com.example.alertavecinal.di
 
 import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.repository.IncidentRepository
+import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.PreferencesRepository
 import com.example.alertavecinal.domain.usecase.CreateReportUseCase
+import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.SignInUseCase
@@ -45,4 +47,8 @@ object UseCaseModule {
     @Provides
     fun provideUpdatePreferencesUseCase(repository: PreferencesRepository): UpdatePreferencesUseCase =
         UpdatePreferencesUseCase(repository)
+
+    @Provides
+    fun provideGetCurrentLocationUseCase(repository: LocationRepository): GetCurrentLocationUseCase =
+        GetCurrentLocationUseCase(repository)
 }
