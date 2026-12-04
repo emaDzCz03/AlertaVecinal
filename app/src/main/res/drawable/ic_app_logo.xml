@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de AlertaVecinal para usar dentro de la app (sin fondo) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1F4E79"
+        android:pathData="M54,22 C41.4,22 31,32.4 31,45 C31,61.5 54,86 54,86 C54,86 77,61.5 77,45 C77,32.4 66.6,22 54,22 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,36 A9,9 0 1,0 54,54 A9,9 0 1,0 54,36 Z" />
+</vector>
