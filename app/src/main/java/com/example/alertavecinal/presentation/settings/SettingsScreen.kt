@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.alertavecinal.domain.model.Category
+import com.example.alertavecinal.presentation.common.label
 import androidx.compose.foundation.layout.fillMaxSize
 
 @Composable
@@ -64,7 +65,7 @@ fun SettingsScreen(
                     checked = category in state.visibleCategories,
                     onCheckedChange = { checked -> viewModel.onCategoryToggled(category, checked) }
                 )
-                Text(category.name)
+                Text(category.label())
             }
         }
 

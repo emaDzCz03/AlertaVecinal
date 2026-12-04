@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.alertavecinal.domain.model.Category
+import com.example.alertavecinal.presentation.common.label
 
 private val LOCATION_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -107,7 +108,7 @@ fun ReportScreen(
                 FilterChip(
                     selected = state.category == category,
                     onClick = { viewModel.onEvent(ReportUiEvent.CategorySelected(category)) },
-                    label = { Text(category.name) }
+                    label = { Text(category.label()) }
                 )
             }
         }

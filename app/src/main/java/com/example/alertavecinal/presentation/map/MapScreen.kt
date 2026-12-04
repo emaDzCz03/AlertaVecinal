@@ -5,14 +5,23 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,9 +29,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -32,8 +41,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.alertavecinal.BuildConfig
+import com.example.alertavecinal.domain.model.Category
 import com.example.alertavecinal.domain.model.GeoLocation
 import com.example.alertavecinal.domain.model.IncidentReport
+import com.example.alertavecinal.domain.model.IncidentStatus
+import com.example.alertavecinal.presentation.common.color
+import com.example.alertavecinal.presentation.common.label
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -77,33 +90,66 @@ fun MapScreen(
     LaunchedEffect(Unit) { requestLocation() }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Encabezado: ocupa su espacio natural, no se superpone con el mapa
-        Text(
-            "Radio: ${"%.1f".format(state.radiusKm)} km · ${state.incidents.size} reportes",
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // Barra superior: radio, filtros por categoría y leyenda de estados
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("● Pendiente", color = Color(0xFFE53935))
-            Text("● En revisión", color = Color(0xFFFB8C00))
-            Text("● Resuelto", color = Color(0xFF43A047))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Radio ${"%.0f".format(state.radiusKm)} km · ${state.incidents.size} reportes",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(onClick = { requestLocation() }) {
+                    Text(if (state.isLocating) "Buscando..." else "Mi ubicación")
+                }
+            }
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Category.entries.forEach { category ->
+                    FilterChip(
+                        selected = category in state.visibleCategories,
+                        onClick = { viewModel.toggleCategory(category) },
+                        label = { Text(category.label()) }
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                IncidentStatus.entries.forEach { status ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(status.color(), CircleShape)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            status.label(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            state.message?.let { message ->
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
         }
 
-        Button(
-            onClick = { requestLocation() },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            Text(if (state.isLocating) "Buscando tu ubicación..." else "Mi ubicación")
-        }
-
-        state.message?.let { message ->
-            Text(message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-
-        // El mapa ocupa exactamente el espacio que sobra debajo del encabezado
+        // El mapa ocupa el espacio restante
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -139,7 +185,6 @@ fun OsmMap(
         }
     }
 
-    // OSMDroid necesita avisar cuando la pantalla pausa o se destruye
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -155,7 +200,6 @@ fun OsmMap(
         }
     }
 
-    // Cuando llega la ubicación real, centramos el mapa en ella
     LaunchedEffect(userLocation) {
         userLocation?.let {
             mapView.controller.animateTo(GeoPoint(it.latitude, it.longitude))
@@ -182,7 +226,7 @@ fun OsmMap(
                     Marker(view).apply {
                         position = GeoPoint(incident.latitude, incident.longitude)
                         title = incident.title
-                        snippet = "${incident.category} · ${incident.status} · ${incident.votes} votos"
+                        snippet = "${incident.category.label()} · ${incident.status.label()} · ${incident.votes} votos"
                         icon = IncidentMarkerIcons.get(context, incident.status, incident.category)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                     }

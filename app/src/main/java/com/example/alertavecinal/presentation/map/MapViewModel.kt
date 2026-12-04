@@ -2,12 +2,14 @@ package com.example.alertavecinal.presentation.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.alertavecinal.domain.model.Category
 import com.example.alertavecinal.domain.model.GeoLocation
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
 import com.example.alertavecinal.domain.usecase.ObserveIncidentChangesUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
+import com.example.alertavecinal.domain.usecase.UpdatePreferencesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -31,6 +33,7 @@ private const val REFRESH_INTERVAL_MS = 30_000L
 data class MapUiState(
     val incidents: List<IncidentReport> = emptyList(),
     val radiusKm: Double = 5.0,
+    val visibleCategories: Set<Category> = Category.entries.toSet(),
     val userLocation: GeoLocation? = null,
     val isLocating: Boolean = false,
     val message: String? = null
@@ -38,9 +41,10 @@ data class MapUiState(
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
-    observePreferences: ObserveUserPreferencesUseCase,
+    private val observePreferences: ObserveUserPreferencesUseCase,
     private val getNearby: GetNearbyIncidentsUseCase,
     private val getCurrentLocation: GetCurrentLocationUseCase,
+    private val updatePreferences: UpdatePreferencesUseCase,
     observeChanges: ObserveIncidentChangesUseCase
 ) : ViewModel() {
 
@@ -48,7 +52,6 @@ class MapViewModel @Inject constructor(
     private val locating = MutableStateFlow(false)
     private val locationError = MutableStateFlow<String?>(null)
 
-    // Se vuelve a consultar con cada cambio en tiempo real y, como respaldo, cada 30 segundos
     private val timerTicks: Flow<Unit> = flow {
         while (true) {
             emit(Unit)
@@ -61,16 +64,22 @@ class MapViewModel @Inject constructor(
         prefs to location
     }.flatMapLatest { (prefs, location) ->
         if (location == null) {
-            flowOf(MapUiState(radiusKm = prefs.radiusKm))
+            flowOf(MapUiState(radiusKm = prefs.radiusKm, visibleCategories = prefs.visibleCategories))
         } else {
             getNearby(location.latitude, location.longitude, prefs.radiusKm, prefs.visibleCategories)
                 .map { incidents ->
-                    MapUiState(incidents = incidents, radiusKm = prefs.radiusKm, userLocation = location)
+                    MapUiState(
+                        incidents = incidents,
+                        radiusKm = prefs.radiusKm,
+                        visibleCategories = prefs.visibleCategories,
+                        userLocation = location
+                    )
                 }
                 .catch { error ->
                     emit(
                         MapUiState(
                             radiusKm = prefs.radiusKm,
+                            visibleCategories = prefs.visibleCategories,
                             userLocation = location,
                             message = "Error al cargar: ${error.message}"
                         )
@@ -99,6 +108,16 @@ class MapViewModel @Inject constructor(
                 .onSuccess { userLocation.value = it }
                 .onFailure { locationError.value = it.message ?: "No se pudo obtener tu ubicación" }
             locating.value = false
+        }
+    }
+
+    // Activa o desactiva una categoría; se guarda en los mismos ajustes que la pantalla de Ajustes
+    fun toggleCategory(category: Category) {
+        viewModelScope.launch {
+            val current = state.value.visibleCategories
+            val updated = if (category in current) current - category else current + category
+            updatePreferences.setVisibleCategories(updated)
+                .onFailure { locationError.value = it.message }
         }
     }
 }

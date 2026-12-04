@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.model.IncidentStatus
+import com.example.alertavecinal.presentation.common.label
 
 @Composable
 fun DetailScreen(
@@ -55,7 +56,7 @@ fun DetailScreen(
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(Modifier.height(8.dp))
-        Text("Categoría: ${incident.category.name}")
+        Text("Categoría: ${incident.category.label()}")
         Text("Votos: ${incident.votes}")
         Spacer(Modifier.height(12.dp))
         Text(incident.description, style = MaterialTheme.typography.bodyLarge)
