@@ -20,6 +20,7 @@ import com.example.alertavecinal.presentation.auth.LoginUiEvent
 import com.example.alertavecinal.presentation.auth.LoginViewModel
 import com.example.alertavecinal.presentation.home.HomeScreen
 import com.example.alertavecinal.presentation.map.MapScreen
+import com.example.alertavecinal.presentation.report.ReportScreen
 import com.example.alertavecinal.presentation.settings.SettingsScreen
 import com.example.alertavecinal.presentation.settings.SettingsViewModel
 import com.example.alertavecinal.ui.theme.AlertavecinalTheme
@@ -46,6 +47,7 @@ fun AppRoot(
 
 private enum class MainTab(val label: String, val icon: String) {
     MAPA("Mapa", "M"),
+    REPORTAR("Reportar", "R"),
     PRUEBA("Prueba", "P"),
     AJUSTES("Ajustes", "A")
 }
@@ -71,6 +73,7 @@ private fun MainTabs(onSignOut: () -> Unit) {
         val modifier = Modifier.padding(innerPadding)
         when (selected) {
             MainTab.MAPA -> MapScreen(modifier = modifier)
+            MainTab.REPORTAR -> ReportScreen(modifier = modifier)
             MainTab.PRUEBA -> HomeScreen(onSignOut = onSignOut, modifier = modifier)
             MainTab.AJUSTES -> SettingsScreen(onSignOut = onSignOut, modifier = modifier)
         }
