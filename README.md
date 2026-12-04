@@ -115,7 +115,7 @@ Sin estas tres claves la app compila, pero no puede iniciar sesión ni cargar el
 |---|---|
 | Mapa | Reportes cercanos con marcadores por estado (color) y categoría (letra). Centrado en la ubicación real. |
 | Reportar | Formulario con título, descripción, categoría, foto de galería y ubicación GPS. |
-| Seguimiento | Lista de reportes cercanos con su estado, votos y botón de votar. |
+| Seguimiento | Lista de reportes cercanos con su estado, votos y botón de votar. Al tocar un reporte se abre su detalle con foto. |
 | Ajustes | Radio de búsqueda, categorías visibles, tema oscuro y cerrar sesión. |
 
 ## Pruebas
@@ -142,10 +142,21 @@ Las pruebas unitarias corren en la JVM y no necesitan emulador:
 | Cola de reportes pendientes (envío al recuperar conexión) | Completo |
 | Votación con voto único | Completo |
 | Seguimiento del estado en lista | Completo |
-| Actualización automática de mapa y lista cada 30 segundos | Completo (aproximación) |
-| Actualización en tiempo real con Supabase Realtime | Pendiente |
-| Pantalla de detalle de reporte | Pendiente |
+| Respaldo de actualización cada 30 segundos | Completo |
+| Actualización en tiempo real con Supabase Realtime (reportes y votos) | Completo |
+| Pantalla de detalle de reporte (foto, descripción, estado y votos) | Completo |
 | Foto desde cámara | Pendiente (solo galería) |
+
+## Lista de verificación para la demostración
+
+Según la especificación, la demostración debe mostrar:
+
+- [ ] Crear un reporte con foto real desde la pestaña Reportar.
+- [ ] Ver el reporte aparecer en otro dispositivo conectado (o en el panel de Supabase) sin refrescar.
+- [ ] Cambiar el estado de un reporte y ver el cambio de color en el mapa.
+- [ ] Usar la app en modo avión: el mapa muestra los reportes guardados en Room.
+- [ ] Crear un reporte sin conexión, quitar el modo avión y verlo enviarse.
+- [ ] Ejecutar `./gradlew test` y mostrar que las pruebas pasan.
 
 ## Uso de inteligencia artificial
 
