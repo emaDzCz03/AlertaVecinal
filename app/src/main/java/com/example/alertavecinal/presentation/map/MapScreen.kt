@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -74,19 +77,19 @@ fun MapScreen(
     LaunchedEffect(Unit) { requestLocation() }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // Encabezado: ocupa su espacio natural, no se superpone con el mapa
         Text(
             "Radio: ${"%.1f".format(state.radiusKm)} km · ${state.incidents.size} reportes",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
-        // Leyenda de colores: estado
         Row(
             modifier = Modifier.padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("● Pendiente", color = androidx.compose.ui.graphics.Color(0xFFE53935))
-            Text("● En revisión", color = androidx.compose.ui.graphics.Color(0xFFFB8C00))
-            Text("● Resuelto", color = androidx.compose.ui.graphics.Color(0xFF43A047))
+            Text("● Pendiente", color = Color(0xFFE53935))
+            Text("● En revisión", color = Color(0xFFFB8C00))
+            Text("● Resuelto", color = Color(0xFF43A047))
         }
 
         Button(
@@ -100,13 +103,19 @@ fun MapScreen(
             Text(message, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
 
-        OsmMap(
-            incidents = state.incidents,
-            userLocation = state.userLocation,
+        // El mapa ocupa exactamente el espacio que sobra debajo del encabezado
+        Box(
             modifier = Modifier
-                .weight(1f)
                 .fillMaxWidth()
-        )
+                .weight(1f)
+                .clipToBounds()
+        ) {
+            OsmMap(
+                incidents = state.incidents,
+                userLocation = state.userLocation,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 
