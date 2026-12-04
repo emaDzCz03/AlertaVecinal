@@ -8,10 +8,10 @@ Proyecto integrador de la unidad **Persistencia de datos**, Desarrollo de Aplica
 
 - Kotlin y Jetpack Compose (Material 3)
 - Supabase: Auth, PostgreSQL con PostGIS, Storage
-- Room: caché local de reportes cercanos
-- DataStore: preferencias del usuario
+- Room: caché local de reportes cercanos y cola de reportes pendientes
+- DataStore: preferencias del usuario (radio, categorías y tema)
 - Hilt: inyección de dependencias
-- OSMDroid con teselas de MapTiler (OpenStreetMap)
+- OSMDroid con teselas de MapTiler (basadas en OpenStreetMap)
 - Coroutines y Flow / StateFlow
 
 ## Arquitectura
@@ -30,9 +30,9 @@ Estructura de paquetes en `app/src/main/java/com/example/alertavecinal`:
 
 | Paquete | Responsabilidad |
 |---|---|
-| `domain` | Modelos (`IncidentReport`, `UserPreferences`, `GeoLocation`), interfaces de repositorio y casos de uso |
-| `data` | DTOs remotos, entidades de Room, DataStore, mappers `toDomain()`, implementaciones de los repositorios |
-| `presentation` | Pantallas Compose (login, mapa, prueba, ajustes), ViewModels y clases selladas `UiState`/`UiEvent` |
+| `domain` | Modelos (`IncidentReport`, `UserPreferences`, `GeoLocation`, `SubmitOutcome`), interfaces de repositorio y casos de uso |
+| `data` | DTOs remotos, entidades de Room, DataStore, mappers `toDomain()`, ubicación, compresión de fotos, conectividad y cola de pendientes |
+| `presentation` | Pantallas Compose (login, mapa, reportar, seguimiento, ajustes), ViewModels y clases selladas `UiState`/`UiEvent` |
 | `di` | Módulos Hilt: cliente de Supabase, base de datos, repositorios (`@Binds`) y casos de uso |
 
 ## Flujo de datos
@@ -57,6 +57,12 @@ sequenceDiagram
     R-->>VM: Emite datos nuevos
 ```
 
+## Modo sin conexión
+
+- **Mapa:** muestra los últimos reportes guardados en Room cuando no hay red.
+- **Reportes:** si no hay conexión, o si el envío falla por red, el reporte se guarda en Room con su foto ya comprimida. Al abrir la pestaña Reportar se intenta enviar lo pendiente.
+- **Validación:** los reportes con datos inválidos no se guardan en la cola.
+
 ## Seguridad en la nube
 
 Las reglas están en `supabase/schema.sql`:
@@ -66,7 +72,7 @@ Las reglas están en `supabase/schema.sql`:
 - **Voto único por usuario**: clave primaria compuesta `(report_id, user_id)`.
 - **No votar tu propio reporte**: política RLS sobre `incident_votes`.
 - **Fotos**: cada usuario sube solo a su carpeta `{user_id}/`.
-- **Estado del reporte**: ningún ciudadano puede cambiarlo; lo actualiza el administrador desde el panel.
+- **Estado del reporte**: ningún ciudadano puede cambiarlo; lo actualiza el administrador desde el panel de Supabase.
 
 ## Configuración
 
@@ -103,11 +109,21 @@ Sin estas tres claves la app compila, pero no puede iniciar sesión ni cargar el
    ```
 3. Ejecuta la app en un dispositivo físico o emulador (Run ▶).
 
+## Pantallas
+
+| Pestaña | Función |
+|---|---|
+| Mapa | Reportes cercanos con marcadores por estado (color) y categoría (letra). Centrado en la ubicación real. |
+| Reportar | Formulario con título, descripción, categoría, foto de galería y ubicación GPS. |
+| Seguimiento | Lista de reportes cercanos con su estado, votos y botón de votar. |
+| Ajustes | Radio de búsqueda, categorías visibles, tema oscuro y cerrar sesión. |
+
 ## Pruebas
 
 Las pruebas unitarias corren en la JVM y no necesitan emulador:
 
 - `CreateReportUseCaseTest`, `VoteReportUseCaseTest`, `GetNearbyIncidentsUseCaseTest`: casos de uso de reportes.
+- `SubmitReportUseCaseTest`: envío con y sin conexión, y cola de pendientes.
 - `SignInUseCaseTest`, `GetCurrentLocationUseCaseTest`, `UpdatePreferencesUseCaseTest`: casos de uso de sesión, ubicación y preferencias.
 - `LoginViewModelTest`: ViewModel de acceso.
 - `IncidentMappersTest`: mappers entre DTO y dominio.
@@ -119,15 +135,31 @@ Las pruebas unitarias corren en la JVM y no necesitan emulador:
 | Registro e inicio de sesión (Supabase Auth) | Completo |
 | Ajustes persistidos con DataStore (radio, categorías, tema) | Completo |
 | Mapa con OSMDroid y reportes cercanos | Completo |
+| Marcadores diferenciados por estado y categoría | Completo |
 | Ubicación GPS con permisos en tiempo de ejecución | Completo |
-| Caché de reportes en Room (modo sin conexión) | Completo |
-| Votación con voto único y estado visible | Completo |
-| Formulario de reporte con foto (cámara o galería) y compresión | Pendiente |
-| Marcadores diferenciados por categoría y estado | Pendiente |
-| Actualización en tiempo real | Pendiente |
-| Cola de sincronización offline | Pendiente |
+| Formulario de reporte con foto de galería y compresión | Completo |
+| Caché de reportes en Room (mapa sin conexión) | Completo |
+| Cola de reportes pendientes (envío al recuperar conexión) | Completo |
+| Votación con voto único | Completo |
+| Seguimiento del estado en lista | Completo |
+| Actualización automática de mapa y lista cada 30 segundos | Completo (aproximación) |
+| Actualización en tiempo real con Supabase Realtime | Pendiente |
+| Pantalla de detalle de reporte | Pendiente |
+| Foto desde cámara | Pendiente (solo galería) |
 
-## Autores
+## Uso de inteligencia artificial
+
+Este proyecto fue desarrollado con apoyo de **Claude**, un asistente de inteligencia artificial de Anthropic.
+
+Claude se utilizó para:
+
+- Proponer la estructura de paquetes y la separación por capas, y revisar que la regla de dependencia se cumpliera.
+- Escribir borradores de código Kotlin, pruebas unitarias, consultas SQL de Supabase y la configuración de Gradle.
+- Revisar errores de compilación y de ejecución a partir de los mensajes que el estudiante compartió.
+- Redactar partes de esta documentación.
+
+El estudiante revisó, probó en dispositivo y ajustó cada parte del código. Las decisiones de diseño, la configuración de Supabase y la validación del funcionamiento son responsabilidad del estudiante.
+
+## Autor
 
 Emmanuel — Desarrollo de Aplicaciones Móviles.
-Abner — Desarrollo de Aplicaciones Móviles.
