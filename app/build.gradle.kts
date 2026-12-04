@@ -74,6 +74,7 @@ dependencies {
 
     // Inyección de dependencias
     implementation(libs.hilt.android)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     ksp(libs.hilt.compiler)
 
     // Caché local (Room) y preferencias (DataStore)
