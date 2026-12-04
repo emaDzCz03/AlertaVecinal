@@ -130,8 +130,8 @@ Las pruebas unitarias corren en la JVM y no necesitan emulador:
 
 ## Estado de funcionalidades
 
-| Funcionalidad | Estado |
-|---|---|
+| Funcionalidad | Estado   |
+|---|----------|
 | Registro e inicio de sesión (Supabase Auth) | Completo |
 | Ajustes persistidos con DataStore (radio, categorías, tema) | Completo |
 | Mapa con OSMDroid y reportes cercanos | Completo |
@@ -145,7 +145,7 @@ Las pruebas unitarias corren en la JVM y no necesitan emulador:
 | Respaldo de actualización cada 30 segundos | Completo |
 | Actualización en tiempo real con Supabase Realtime (reportes y votos) | Completo |
 | Pantalla de detalle de reporte (foto, descripción, estado y votos) | Completo |
-| Foto desde cámara | Pendiente (solo galería) |
+| Foto desde cámara | Completo |
 
 ## Lista de verificación para la demostración
 
