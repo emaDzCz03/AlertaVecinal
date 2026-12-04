@@ -5,6 +5,10 @@
     <!-- Permiso para acceder a Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Ubicación para centrar el mapa y mostrar reportes cercanos -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:name=".AlertaVecinalApp"
         android:allowBackup="true"
