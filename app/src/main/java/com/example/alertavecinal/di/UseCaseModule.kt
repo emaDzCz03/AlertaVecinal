@@ -1,15 +1,19 @@
 package com.example.alertavecinal.di
 
 import com.example.alertavecinal.domain.repository.AuthRepository
+import com.example.alertavecinal.domain.repository.ConnectivityChecker
 import com.example.alertavecinal.domain.repository.IncidentRepository
 import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.PreferencesRepository
+import com.example.alertavecinal.domain.repository.ReportOutbox
 import com.example.alertavecinal.domain.usecase.CreateReportUseCase
 import com.example.alertavecinal.domain.usecase.GetCurrentLocationUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
 import com.example.alertavecinal.domain.usecase.ObserveUserPreferencesUseCase
 import com.example.alertavecinal.domain.usecase.SignInUseCase
 import com.example.alertavecinal.domain.usecase.SignUpUseCase
+import com.example.alertavecinal.domain.usecase.SubmitReportUseCase
+import com.example.alertavecinal.domain.usecase.SyncPendingReportsUseCase
 import com.example.alertavecinal.domain.usecase.UpdatePreferencesUseCase
 import com.example.alertavecinal.domain.usecase.VoteReportUseCase
 import dagger.Module
@@ -51,4 +55,18 @@ object UseCaseModule {
     @Provides
     fun provideGetCurrentLocationUseCase(repository: LocationRepository): GetCurrentLocationUseCase =
         GetCurrentLocationUseCase(repository)
+
+    @Provides
+    fun provideSubmitReportUseCase(
+        createReport: CreateReportUseCase,
+        outbox: ReportOutbox,
+        connectivity: ConnectivityChecker
+    ): SubmitReportUseCase = SubmitReportUseCase(createReport, outbox, connectivity)
+
+    @Provides
+    fun provideSyncPendingReportsUseCase(
+        createReport: CreateReportUseCase,
+        outbox: ReportOutbox,
+        connectivity: ConnectivityChecker
+    ): SyncPendingReportsUseCase = SyncPendingReportsUseCase(createReport, outbox, connectivity)
 }

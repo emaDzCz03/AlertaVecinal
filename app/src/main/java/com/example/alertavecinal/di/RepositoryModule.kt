@@ -1,15 +1,19 @@
 package com.example.alertavecinal.di
 
+import com.example.alertavecinal.data.connectivity.AndroidConnectivityChecker
 import com.example.alertavecinal.data.local.prefs.PreferencesRepositoryImpl
 import com.example.alertavecinal.data.location.AndroidLocationRepository
 import com.example.alertavecinal.data.media.AndroidMediaRepository
+import com.example.alertavecinal.data.outbox.RoomReportOutbox
 import com.example.alertavecinal.data.repository.SupabaseAuthRepository
 import com.example.alertavecinal.data.repository.SupabaseIncidentRepository
 import com.example.alertavecinal.domain.repository.AuthRepository
+import com.example.alertavecinal.domain.repository.ConnectivityChecker
 import com.example.alertavecinal.domain.repository.IncidentRepository
 import com.example.alertavecinal.domain.repository.LocationRepository
 import com.example.alertavecinal.domain.repository.MediaRepository
 import com.example.alertavecinal.domain.repository.PreferencesRepository
+import com.example.alertavecinal.domain.repository.ReportOutbox
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -34,4 +38,10 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindMediaRepository(impl: AndroidMediaRepository): MediaRepository
+
+    @Binds
+    abstract fun bindReportOutbox(impl: RoomReportOutbox): ReportOutbox
+
+    @Binds
+    abstract fun bindConnectivityChecker(impl: AndroidConnectivityChecker): ConnectivityChecker
 }
