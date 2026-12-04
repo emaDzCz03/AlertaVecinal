@@ -4,10 +4,10 @@ import com.example.alertavecinal.data.remote.dto.IncidentReportDto
 import com.example.alertavecinal.domain.model.Category
 import com.example.alertavecinal.domain.model.IncidentReport
 import com.example.alertavecinal.domain.model.IncidentStatus
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.Instant
 
 class IncidentMappersTest {
 
@@ -49,7 +49,7 @@ class IncidentMappersTest {
     }
 
     @Test
-    fun `el insert usa el autor recibido y no envía id ni estado`() {
+    fun `el insert usa el id, autor y foto recibidos`() {
         val domain = IncidentReport(
             title = "Luz",
             description = "Poste sin luz desde ayer",
@@ -58,7 +58,8 @@ class IncidentMappersTest {
             longitude = -96.8,
             authorId = "ignorado"
         )
-        val insert = domain.toInsertDto(authorId = "user-9", photoUrl = null)
+        val insert = domain.toInsertDto(id = "report-7", authorId = "user-9", photoUrl = null)
+        assertEquals("report-7", insert.id)
         assertEquals("ALUMBRADO", insert.category)
         assertEquals("user-9", insert.authorId)
         assertNull(insert.photoUrl)

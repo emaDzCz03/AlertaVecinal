@@ -10,8 +10,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 // Supabase devuelve timestamps como "2026-12-03T10:00:00.123+00:00".
-// Tomamos solo los primeros 19 caracteres y los leemos como UTC.
-// Así evitamos java.time, que en Android requiere API 26 (minSdk del proyecto es 24).
+// Tomamos los primeros 19 caracteres y los leemos como UTC.
+// Evitamos java.time porque en Android requiere API 26 y el minSdk del proyecto es 24.
 internal fun parseTimestamp(value: String?): Long {
     if (value == null) return 0L
     return runCatching {
@@ -35,12 +35,14 @@ fun IncidentReportDto.toDomain(): IncidentReport = IncidentReport(
     createdAt = parseTimestamp(createdAt)
 )
 
-fun IncidentReport.toInsertDto(authorId: String, photoUrl: String?): NewIncidentDto = NewIncidentDto(
-    title = title,
-    description = description,
-    category = category.name,
-    latitude = latitude,
-    longitude = longitude,
-    photoUrl = photoUrl,
-    authorId = authorId
-)
+fun IncidentReport.toInsertDto(id: String, authorId: String, photoUrl: String?): NewIncidentDto =
+    NewIncidentDto(
+        id = id,
+        title = title,
+        description = description,
+        category = category.name,
+        latitude = latitude,
+        longitude = longitude,
+        photoUrl = photoUrl,
+        authorId = authorId
+    )

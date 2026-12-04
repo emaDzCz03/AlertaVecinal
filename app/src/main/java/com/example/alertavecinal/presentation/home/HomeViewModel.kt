@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.alertavecinal.domain.model.Category
 import com.example.alertavecinal.domain.model.IncidentReport
+import com.example.alertavecinal.domain.repository.AuthRepository
 import com.example.alertavecinal.domain.usecase.CreateReportUseCase
 import com.example.alertavecinal.domain.usecase.GetNearbyIncidentsUseCase
+import com.example.alertavecinal.domain.usecase.VoteReportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Coordenadas de prueba. Cámbialas por una zona real antes de probar.
+// Coordenadas de prueba. Cámbialas por tu zona antes de probar.
 private const val TEST_LATITUDE = 17.0
 private const val TEST_LONGITUDE = -96.7
 private const val TEST_RADIUS_KM = 5.0
@@ -22,7 +24,9 @@ private const val TEST_RADIUS_KM = 5.0
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val createReport: CreateReportUseCase,
-    private val getNearby: GetNearbyIncidentsUseCase
+    private val getNearby: GetNearbyIncidentsUseCase,
+    private val voteReport: VoteReportUseCase,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -33,13 +37,14 @@ class HomeViewModel @Inject constructor(
             when (event) {
                 HomeUiEvent.CreateTestReport -> createTestReport()
                 HomeUiEvent.LoadNearby -> loadNearby()
+                is HomeUiEvent.Vote -> vote(event.reportId)
             }
         }
     }
 
     private suspend fun createTestReport() {
         _state.update { it.copy(isLoading = true, message = null) }
-        // El autor real lo pone el repositorio con el usuario de la sesión (exigido por RLS)
+        // El autor real lo asigna el repositorio con la sesión activa (lo exige RLS)
         val report = IncidentReport(
             title = "Prueba de conexión",
             description = "Reporte creado desde la pantalla de prueba de la app",
@@ -65,5 +70,17 @@ class HomeViewModel @Inject constructor(
         } catch (e: Exception) {
             _state.update { it.copy(isLoading = false, message = "Error al cargar: ${e.message}") }
         }
+    }
+
+    private suspend fun vote(reportId: String) {
+        val userId = authRepository.currentUserId()
+        if (userId == null) {
+            _state.update { it.copy(message = "Inicia sesión para votar") }
+            return
+        }
+        voteReport(reportId, userId)
+            .onSuccess { _state.update { it.copy(message = "Voto registrado") } }
+            .onFailure { error -> _state.update { it.copy(message = error.message) } }
+        loadNearby()
     }
 }

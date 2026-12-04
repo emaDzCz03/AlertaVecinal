@@ -19,9 +19,10 @@ data class IncidentReportDto(
     @SerialName("created_at") val createdAt: String? = null
 )
 
-// Datos que enviamos al crear un reporte (el id, estado y votos los pone la base)
+// Datos para crear un reporte. El id lo genera la app para no depender de la respuesta del servidor.
 @Serializable
 data class NewIncidentDto(
+    val id: String,
     val title: String,
     val description: String,
     val category: String,
@@ -29,6 +30,13 @@ data class NewIncidentDto(
     val longitude: Double,
     @SerialName("photo_url") val photoUrl: String?,
     @SerialName("author_id") val authorId: String
+)
+
+// Voto de un usuario sobre un reporte (la clave compuesta impide votar dos veces)
+@Serializable
+data class VoteDto(
+    @SerialName("report_id") val reportId: String,
+    @SerialName("user_id") val userId: String
 )
 
 // Parámetros de la función SQL nearby_incidents(lat, lng, radius_km)
